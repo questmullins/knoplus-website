@@ -118,12 +118,9 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         {/* Sets light or dark before the page paints, so there is no flash of the wrong scheme. */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script src="/scheme.js" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Kanit:wght@200;300;400;500;600&family=Stack+Sans+Text:wght@200..700&display=swap"
-          rel="stylesheet"
-        />
+        {/* Fonts are served from kno.plus itself, so no visitor data goes to Google (public/fonts). */}
+        {/* eslint-disable-next-line @next/next/no-css-tags */}
+        <link href="/fonts/fonts.css" rel="stylesheet" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}

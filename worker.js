@@ -15,6 +15,9 @@ const TEMPLATE_OFFERING = "Website from a template";
 const OLD_PROJECTS = { update: "update", textualize: "textualize", freestyle: "freestyle", instapost: "instapost", "prepress-assistant": "prepress-assistant", websites: "websites", "web-services": "websites", "app-services": "apps", "web-apps": "tools", consulting: "experience", "process-automation": "experience" };
 
 function movedTo(path) {
+  // The auto-repair sample site was renamed to a made-up business (Dec 2026); its old addresses forward, files included.
+  const sample = /^\/lawrence-autorepair(\/.*)?$/.exec(path);
+  if (sample) return "/larkhaven-auto" + (!sample[1] || /^\/contact(%20| )us\.html$/.test(sample[1]) ? (sample[1] ? "/contact.html" : "/") : sample[1]);
   if (/\.[a-z0-9]+$/i.test(path)) return "";
   const p = path.replace(/\/+$/, "") || "/";
   if (p === "/revamp" || p === "/work") return "/";

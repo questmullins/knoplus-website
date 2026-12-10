@@ -203,6 +203,7 @@ export function ContactModal({ isOpen, onClose, selectedTemplate = "", selectedT
             </button>
             {status.message ? <p className={`contact-status ${status.tone}`}>{status.message}</p> : null}
           </div>
+          <p className="contact-privacy">I’ll only use this to reply to you. <a href="/privacy" target="_blank" rel="noopener">Privacy policy</a></p>
         </form>
       </div>
     </div>

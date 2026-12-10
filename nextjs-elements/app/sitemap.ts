@@ -11,11 +11,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const toolPages = ["/webtools/freestyle/", "/examples/", ...["annotation", "barcode", "dieline", "fill", "made-before", "labels"].map((slug) => `/examples/${slug}/`)];
   const templatePages = Array.from(new Set(templates.map((template) => template.link)));
   const templateSubpages = [
-    "/lawrence-autorepair",
-    "/lawrence-autorepair/services.html",
-    "/lawrence-autorepair/knowledgebase.html",
-    "/lawrence-autorepair/testimonial.html",
-    "/lawrence-autorepair/contact.html",
+    "/larkhaven-auto",
+    "/larkhaven-auto/services.html",
+    "/larkhaven-auto/knowledgebase.html",
+    "/larkhaven-auto/testimonial.html",
+    "/larkhaven-auto/contact.html",
     "/templates/homey-coffee/story.html",
     "/templates/homey-coffee/location.html",
     "/templates/homey-coffee/careers.html",
