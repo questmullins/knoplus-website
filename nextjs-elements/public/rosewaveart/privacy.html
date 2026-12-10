@@ -63,11 +63,11 @@
   <span class="eyebrow">RoseWaveArt Ads Manager</span>
   <h1>Privacy policy</h1>
   <p class="lede">RoseWaveArt Ads Manager is a private, internal tool that the owner of the <a href="https://www.etsy.com/shop/RoseWaveArt">RoseWaveArt Etsy shop</a> uses to manage the shop’s own Pinterest Pins and ads. This policy explains what data the app uses, why, where it is kept, who can see it, how long it is kept and how to have it removed.</p>
-  <p class="dates">Effective {{EFFECTIVE_DATE}} · Last updated {{EFFECTIVE_DATE}}</p>
+  <p class="dates">Effective December 10, 2026 · Last updated December 10, 2026</p>
 
   <section id="who">
     <h2>Who runs the app</h2>
-    <p>The app is built and operated by {{OPERATOR_NAME}}, the owner of RoseWaveArt (“we”, “us”). It is not a public service: no one else can sign up for it, and it only ever connects to the shop owner’s own Pinterest account.</p>
+    <p>The app is built and operated by RoseWaveArt, the art shop it serves (“we”, “us”). It is not a public service: no one else can sign up for it, and it only ever connects to the shop owner’s own Pinterest account.</p>
   </section>
 
   <section id="data">
@@ -95,19 +95,22 @@
 
   <section id="storage">
     <h2>Where it is stored</h2>
-    <p>{{STORAGE_LOCATION}}</p>
+    <p>The app runs entirely in the shop owner’s own Cloudflare account, in the United States. Campaign and Pin information is kept in a Cloudflare D1 database in that account, and Pinterest tokens are kept as encrypted Cloudflare Worker secrets. Nothing is kept on personal computers or phones.</p>
     <p>Pinterest access and refresh tokens are kept encrypted and are never shown in the app, written to logs or stored in source code. All traffic between the app, Pinterest and the shop owner is sent over HTTPS.</p>
   </section>
 
   <section id="access">
     <h2>Who can access it</h2>
-    <p>Only the shop owner can sign in to the app and see its data. {{SERVICE_PROVIDERS}} We will only disclose data if the law requires it.</p>
+    <p>Only the shop owner can sign in to the app and see its data. No one else has access. Cloudflare hosts the app and stores its data as our service provider, under <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a>; it does not use the data for its own purposes. We do not share the data with anyone else. We will only disclose data if the law requires it.</p>
   </section>
 
   <section id="retention">
     <h2>How long it is kept</h2>
     <ul>
-      {{RETENTION}}
+      <li><strong>Pinterest tokens:</strong> kept until the shop owner revokes the app’s access on Pinterest or the app is shut down, then deleted.</li>
+      <li><strong>Campaign and Pin results:</strong> kept for 24 months, then deleted.</li>
+      <li><strong>Error and activity logs:</strong> kept for 30 days, then deleted.</li>
+      <li><strong>Deletion requests:</strong> everything the app holds is deleted within 30 days of a request.</li>
     </ul>
   </section>
 
@@ -115,8 +118,7 @@
     <h2>How to revoke access or ask for deletion</h2>
     <ul>
       <li><strong>Revoke access on Pinterest:</strong> sign in to Pinterest, open your settings, find RoseWaveArt Ads Manager in the list of apps connected to your account and remove it (<a href="https://help.pinterest.com/en/article/connect-to-other-apps-with-pinterest">Pinterest’s help page</a> shows where). The app’s tokens stop working straight away.</li>
-      <li><strong>Disconnect in the app:</strong> disconnecting Pinterest inside the app revokes and deletes the stored tokens.</li>
-      <li><strong>Ask for deletion:</strong> email <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a> and we will delete everything the app holds that came from Pinterest within {{DELETION_DAYS}} days and confirm by email. Pins and ads that live on Pinterest itself stay on Pinterest until they are removed there.</li>
+      <li><strong>Ask for deletion:</strong> email <a href="mailto:info@kno.plus">info@kno.plus</a> and we will delete everything the app holds that came from Pinterest within 30 days and confirm by email. Pins and ads that live on Pinterest itself stay on Pinterest until they are removed there.</li>
     </ul>
   </section>
 
@@ -132,7 +134,7 @@
 
   <section id="contact">
     <h2>Contact</h2>
-    <p>Questions about privacy or this policy: <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>.</p>
+    <p>Questions about privacy or this policy: <a href="mailto:info@kno.plus">info@kno.plus</a>.</p>
   </section>
 </main>
 
