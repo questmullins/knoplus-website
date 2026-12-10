@@ -1338,7 +1338,9 @@ function settingsView(d) {
         fields.length ? h("button", { class: "quiet", type: "submit", text: "Save" }) : null,
         c.id === "etsy" ? etsyImport(msg) : null,
         h("button", { class: "quiet help-button", type: "button", text: "Help", onclick: () => help(c.name, HELP[c.id] ? HELP[c.id](c, d) : [], c.secrets) })),
-      msg);
+      msg,
+      // Etsy's API Terms of Use ask every app that uses the API to show this notice.
+      c.id === "etsy" ? h("p", { class: "note small", text: "The term “Etsy” is a trademark of Etsy, Inc. This application uses the Etsy API but is not endorsed or certified by Etsy, Inc." }) : null);
     // each connection folds away; the status stays on the closed card, and which ones are open is remembered
     const opened = recall("annex-conn-open") || [];
     return h("details", { class: "card conn", open: opened.includes(c.id) || back, ontoggle: (e) => {

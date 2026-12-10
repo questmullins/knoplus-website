@@ -1,7 +1,7 @@
 /* Shared look for the working examples (/examples/*): the kno.plus home's tokens and its chosen look:
    no outlines, rounded filled boxes, Kanit Light headings, Stack Sans body, small-caps buttons, the Experience olive.
    /scheme.js sets html[data-scheme] (light or dark) the same way it does on the rest of the site. */
-@import url("https://fonts.googleapis.com/css2?family=Kanit:wght@200;300;400;500&family=Stack+Sans+Text:wght@200..700&display=swap");
+@import url("/fonts/fonts.css");
 
 :root {
   --ink-rgb: 246 243 236; --base-rgb: 5 5 6;
@@ -18,7 +18,7 @@
   color-scheme: light;
   --ink-rgb: 27 26 24; --base-rgb: 238 234 225;
   --box: rgb(252 250 245); --box-2: rgb(var(--ink-rgb) / 0.06); --field: rgb(var(--ink-rgb) / 0.055);
-  --accent-mix: 52%; --good: #2f7d6d; --bad: #b3412f; --shadow: .35;
+  --accent-mix: 44%; --good: #2f7d6d; --bad: #b3412f; --shadow: .35;
 }
 
 * { box-sizing: border-box; }

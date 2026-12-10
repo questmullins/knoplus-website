@@ -390,10 +390,10 @@ export function Landing() {
               return href ? <a key={item.id} href={href}>{body}</a> : <button key={item.id} type="button" onClick={() => open(item, work)}>{body}</button>;
             })}
           </div>
-          <ol className={s.steps}>
+          <div className={s.steps}>
             <span className={s.eyebrow}>How it works</span>
-            {(work.children!.find(item => item.id === "how-it-works")?.highlights || []).map((step, index) => <li key={step}><i>{String(index + 1).padStart(2, "0")}</i>{step}</li>)}
-          </ol>
+            <ol>{(work.children!.find(item => item.id === "how-it-works")?.highlights || []).map((step, index) => <li key={step}><i>{String(index + 1).padStart(2, "0")}</i>{step}</li>)}</ol>
+          </div>
         </div>
         <div className={`${s.buttons} ${s.hireButtons}`}>
           <button type="button" className={s.primary} onClick={() => talk()}>Let’s talk</button>
@@ -406,6 +406,8 @@ export function Landing() {
       <span className={s.logo}>KNOPLUS</span>
       <nav aria-label="Footer"><a href="#experience">Experience</a><a href="#projects">Projects</a><a href="#work-with-me">Work with me</a><a href="mailto:info@kno.plus">info@kno.plus</a></nav>
       <small>Know More. Know Better. Knoplus.</small>
+      {/* Legal links and the copyright line (pages in public/: privacy.html, terms.html, accessibility.html). */}
+      <nav className={s.legal} aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/accessibility">Accessibility</a><span>© {new Date().getFullYear()} Quest, operating as Knoplus</span></nav>
     </footer>
 
     {/* Opening a window slides a sheet up over the rest of the page, like a project opening over its window on the home. */}

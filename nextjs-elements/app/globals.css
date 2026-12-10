@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,400;1,500&family=Kanit:wght@200;300;400;500;600&family=Stack+Sans+Text:wght@200..700&display=swap");
+@import url("/fonts/fonts.css");
 
 /* Colour scheme. Dark is the default; <html data-scheme="light"> (set by the script in layout.tsx from the visitor's
    system setting or their choice on the toggle) swaps the two channels below. --white is "the ink" and --black is
@@ -43,7 +43,7 @@
   --good: #2f7d6d;
   --bad: #b3412f;
   --surface: #e3ded3;
-  --accent-mix: 52%;
+  --accent-mix: 44%; /* 44%, not more: keeps small accent text at WCAG AA contrast (4.5:1) on the light page */
   --shadow: 0.35;
   --overlay: 0.74;
 }
@@ -965,6 +965,19 @@ h1 {
 
 .contact-form .cta-button {
   cursor: pointer;
+}
+
+/* One line under the form: what the details are used for, and the privacy policy. */
+.contact-privacy {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+  color: rgb(var(--ink-rgb) / 0.72);
+}
+
+.contact-privacy a {
+  color: inherit;
+  text-decoration: underline;
 }
 
 .contact-form .cta-button:disabled {

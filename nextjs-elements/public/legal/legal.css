@@ -1,0 +1,54 @@
+/* Shared look for kno.plus's legal pages (/privacy, /terms, /accessibility), in the site's tokens: --white is the ink, --black the page. */
+@import url("/fonts/fonts.css");
+:root {
+  --ink-rgb: 246 243 236; --base-rgb: 5 5 6;
+  --black: rgb(var(--base-rgb)); --white: rgb(var(--ink-rgb));
+  --muted: rgb(var(--ink-rgb) / .66); --box: rgb(var(--ink-rgb) / .055); --box-2: rgb(var(--ink-rgb) / .09);
+  --shade: #85cfc0; --accent-mix: 100%; --tone: color-mix(in srgb, var(--shade) var(--accent-mix), var(--white));
+  --font-display: "Kanit", sans-serif; --font-body: "Stack Sans Text", system-ui, sans-serif;
+  --r: 14px; --gutter: clamp(16px, 4vw, 56px);
+  color-scheme: dark;
+}
+:root[data-scheme="light"] {
+  color-scheme: light;
+  --ink-rgb: 27 26 24; --base-rgb: 238 234 225;
+  --box: rgb(252 250 245); --box-2: rgb(var(--ink-rgb) / .06); --accent-mix: 44%;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { min-height: 100vh; background: var(--black); color: var(--white); font: 16px/1.65 var(--font-body); -webkit-font-smoothing: antialiased; }
+a { color: var(--tone); }
+h1, h2 { font-family: var(--font-display); font-weight: 300; letter-spacing: -.03em; line-height: 1.15; margin: 0; }
+.bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 24px; height: 64px; padding: 0 var(--gutter);
+  background: rgb(var(--base-rgb) / .88); backdrop-filter: blur(10px); }
+.logo { font: 500 20px/1 var(--font-display); letter-spacing: .14em; text-decoration: none; color: var(--white); }
+.path { font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--tone); white-space: nowrap; overflow: hidden; }
+.scheme { margin-left: auto; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 999px; background: var(--box-2); color: var(--white); cursor: pointer; }
+.scheme svg { width: 18px; height: 18px; }
+@media (max-width: 560px) { .path { display: none; } }
+main { max-width: 820px; margin: 0 auto; padding: 40px var(--gutter) 80px; }
+.eyebrow { display: block; font-size: 11px; letter-spacing: .3em; text-transform: uppercase; color: var(--tone); }
+h1 { margin-top: 14px; font-size: clamp(36px, 5vw, 56px); line-height: 1.02; letter-spacing: -.05em; }
+.lede { margin: 16px 0 0; font-size: 18px; color: rgb(var(--ink-rgb) / .82); }
+.dates { margin: 14px 0 32px; font-size: 13px; color: var(--muted); }
+section { background: var(--box); border-radius: var(--r); padding: 24px 28px; margin-top: 14px; }
+section h2 { font-size: 24px; margin-bottom: 10px; }
+section p, section ul { margin: 10px 0 0; color: rgb(var(--ink-rgb) / .86); }
+section p:first-of-type { margin-top: 0; }
+section ul { padding-left: 20px; }
+section li + li { margin-top: 6px; }
+strong { font-weight: 600; color: var(--white); }
+footer { padding: 8px var(--gutter) 40px; text-align: center; color: var(--muted); font-size: 13px; }
+  footer a { color: inherit; }
+footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; margin-bottom: 10px; }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+.toc a { display: inline-block; padding: 8px 14px; border-radius: 999px; background: var(--box-2); color: var(--white); font-size: 13px; text-decoration: none; }
+.toc a:hover, .toc a:focus-visible { background: var(--tone); color: var(--black); }
+:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
+.skip { position: absolute; left: -9999px; top: 8px; z-index: 3; padding: 10px 14px; border-radius: 999px; background: var(--tone); color: var(--black); }
+.skip:focus { left: 8px; }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px 8px 0; border-top: 1px solid rgb(var(--ink-rgb) / .12); }
+th { font-weight: 600; color: var(--white); }
+code { font-size: .92em; }
+@media (max-width: 560px) { section { padding: 20px; } table { font-size: 13px; } }
