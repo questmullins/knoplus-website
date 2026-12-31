@@ -1061,3 +1061,72 @@ textarea:focus, .handle-field:focus-within { outline: 2px solid var(--accent); o
 .frame-swatches button[aria-checked="true"] { outline: 2px solid var(--accent); outline-offset: 3px; }
 .frame-swatches button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .frame-name { margin: 10px 0 8px; text-align: center; font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase; }
+
+/* Single post / Grid posts tabs, under the header */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 10px 16px 0;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.tabs button {
+  flex: 1;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--muted);
+  font: 500 13px/1.2 var(--font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tabs button.on {
+  background: var(--sheet);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(27, 26, 24, 0.16);
+}
+
+/* A grid's posts on the save step, laid out like the profile */
+.grid-tiles {
+  display: grid;
+  gap: 3px;
+  max-width: 340px;
+  margin: 0 auto 16px;
+}
+
+.grid-tile {
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--surface);
+  aspect-ratio: 3 / 4;
+}
+
+.grid-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-touch-callout: default;
+}
+
+.grid-tile span {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: rgba(27, 26, 24, 0.72);
+  color: #fff;
+  font: 600 11px/20px var(--font);
+}
+
+.actions.grid-mode #share-btn { grid-column: 1 / -1; }

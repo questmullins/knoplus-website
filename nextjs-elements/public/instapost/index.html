@@ -25,6 +25,11 @@
       <div class="progress" aria-hidden="true"><i id="progress"></i></div>
     </header>
 
+    <div class="tabs" role="tablist" aria-label="Kind of post">
+      <button type="button" role="tab" data-tab="single">Single post</button>
+      <button type="button" role="tab" data-tab="grid">Grid posts</button>
+    </div>
+
     <section class="stage" aria-label="Preview">
       <div class="frame" id="frame">
         <canvas id="canvas" width="1080" height="1350" aria-label="Post preview"></canvas>
@@ -79,7 +84,24 @@
             <div class="arrange" id="layout-options"></div>
           </div>
 
-          <div class="field">
+          <div class="field grid-only">
+            <span class="field-label">Post size</span>
+            <div class="seg" data-bind="gridRatio">
+              <button type="button" data-value="5:4">5:4<small>Instagram</small></button>
+              <button type="button" data-value="16:9">16:9<small>TikTok</small></button>
+            </div>
+          </div>
+          <div class="field grid-only">
+            <span class="field-label">Grid</span>
+            <div class="seg" data-bind="gridLayout">
+              <button type="button" data-value="3x1">3×1<small>3 posts</small></button>
+              <button type="button" data-value="3x2">3×2<small>6 posts</small></button>
+              <button type="button" data-value="3x3">3×3<small>9 posts</small></button>
+              <button type="button" data-value="3x4">3×4<small>12 posts</small></button>
+            </div>
+            <p class="note">Three across, as both apps show your profile. The dark edges and dashed lines are what the profile grid crops; each post still shows them when opened.</p>
+          </div>
+          <div class="field single-only">
             <span class="field-label">Size</span>
             <div class="seg" data-bind="ratio">
               <button type="button" data-value="1:1">1:1<small>Square</small></button>
@@ -212,14 +234,35 @@
 
         <!-- 6. Save -->
         <div class="slide" data-panel="5" data-title="Save and share">
-          <h2>Your post is ready</h2>
+          <h2 id="save-title">Your post is ready</h2>
           <div class="actions">
             <button type="button" class="primary" id="save-btn">Save image</button>
             <button type="button" id="copy-btn">Copy image</button>
             <button type="button" id="share-btn" hidden>Share…</button>
           </div>
-          <p class="note">On a phone you can also press and hold the image above, then tap Save.</p>
-          <div class="field">
+          <p class="note single-only">On a phone you can also press and hold the image above, then tap Save.</p>
+          <div class="grid-only">
+            <p class="note">Post them one after another, starting with 1. The newest post goes top left on your profile, so post 1 ends up bottom right. Tap one to save just that post.</p>
+            <div class="grid-tiles" id="grid-tiles"></div>
+          </div>
+          <div class="field grid-only">
+            <span class="field-label">Post size</span>
+            <div class="seg" data-bind="gridRatio">
+              <button type="button" data-value="5:4">5:4<small>Instagram</small></button>
+              <button type="button" data-value="16:9">16:9<small>TikTok</small></button>
+            </div>
+          </div>
+          <div class="field grid-only">
+            <span class="field-label">Grid</span>
+            <div class="seg" data-bind="gridLayout">
+              <button type="button" data-value="3x1">3×1<small>3 posts</small></button>
+              <button type="button" data-value="3x2">3×2<small>6 posts</small></button>
+              <button type="button" data-value="3x3">3×3<small>9 posts</small></button>
+              <button type="button" data-value="3x4">3×4<small>12 posts</small></button>
+            </div>
+            <p class="note">Three across, as both apps show your profile. The dark edges and dashed lines are what the profile grid crops; each post still shows them when opened.</p>
+          </div>
+          <div class="field single-only">
             <span class="field-label">Size</span>
             <div class="seg" data-bind="ratio">
               <button type="button" data-value="1:1">1:1<small>Square</small></button>
