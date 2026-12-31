@@ -27,7 +27,7 @@
 
     <div class="tabs" role="tablist" aria-label="Kind of post">
       <button type="button" role="tab" data-tab="single">Single post</button>
-      <button type="button" role="tab" data-tab="grid">Grid posts</button>
+      <button type="button" role="tab" data-tab="grid">Photo grid</button>
     </div>
 
     <section class="stage" aria-label="Preview">
@@ -84,24 +84,7 @@
             <div class="arrange" id="layout-options"></div>
           </div>
 
-          <div class="field grid-only">
-            <span class="field-label">Post size</span>
-            <div class="seg" data-bind="gridRatio">
-              <button type="button" data-value="5:4">5:4<small>Instagram</small></button>
-              <button type="button" data-value="16:9">16:9<small>TikTok</small></button>
-            </div>
-          </div>
-          <div class="field grid-only">
-            <span class="field-label">Grid</span>
-            <div class="seg" data-bind="gridLayout">
-              <button type="button" data-value="3x1">3×1<small>3 posts</small></button>
-              <button type="button" data-value="3x2">3×2<small>6 posts</small></button>
-              <button type="button" data-value="3x3">3×3<small>9 posts</small></button>
-              <button type="button" data-value="3x4">3×4<small>12 posts</small></button>
-            </div>
-            <p class="note">Three across, as both apps show your profile. The dark edges and dashed lines are what the profile grid crops; each post still shows them when opened.</p>
-          </div>
-          <div class="field single-only">
+          <div class="field">
             <span class="field-label">Size</span>
             <div class="seg" data-bind="ratio">
               <button type="button" data-value="1:1">1:1<small>Square</small></button>
@@ -188,7 +171,7 @@
         <!-- 5. Style -->
         <div class="slide" data-panel="4" data-title="Style">
           <h2>Pick a style</h2>
-          <div class="styles" id="styles"></div>
+          <div class="styles" data-styles></div>
           <div class="custom" id="custom-panel" hidden>
             <div class="color-row">
               <span>Background color</span>
@@ -218,7 +201,7 @@
             <label class="toggle" id="rounded-toggle"><input type="checkbox" data-bind="rounded"> Rounded corners</label>
             <label class="toggle"><input type="checkbox" data-bind="frame"> Classic frame</label>
             <div class="frame-options" id="frame-options">
-              <div class="frame-swatches" id="frame-swatches" role="radiogroup" aria-label="Frame color"></div>
+              <div class="frame-swatches" data-frame-swatches role="radiogroup" aria-label="Frame color"></div>
               <p class="note frame-name" id="frame-name"></p>
               <label class="slider wide">Frame thickness <input type="range" min="8" max="90" step="1" data-bind="frameWidth"></label>
             </div>
@@ -234,35 +217,14 @@
 
         <!-- 6. Save -->
         <div class="slide" data-panel="5" data-title="Save and share">
-          <h2 id="save-title">Your post is ready</h2>
+          <h2>Your post is ready</h2>
           <div class="actions">
-            <button type="button" class="primary" id="save-btn">Save image</button>
-            <button type="button" id="copy-btn">Copy image</button>
-            <button type="button" id="share-btn" hidden>Share…</button>
+            <button type="button" class="primary" data-action="save">Save image</button>
+            <button type="button" data-action="copy">Copy image</button>
+            <button type="button" data-action="share" hidden>Share…</button>
           </div>
-          <p class="note single-only">On a phone you can also press and hold the image above, then tap Save.</p>
-          <div class="grid-only">
-            <p class="note">Post them one after another, starting with 1. The newest post goes top left on your profile, so post 1 ends up bottom right. Tap one to save just that post.</p>
-            <div class="grid-tiles" id="grid-tiles"></div>
-          </div>
-          <div class="field grid-only">
-            <span class="field-label">Post size</span>
-            <div class="seg" data-bind="gridRatio">
-              <button type="button" data-value="5:4">5:4<small>Instagram</small></button>
-              <button type="button" data-value="16:9">16:9<small>TikTok</small></button>
-            </div>
-          </div>
-          <div class="field grid-only">
-            <span class="field-label">Grid</span>
-            <div class="seg" data-bind="gridLayout">
-              <button type="button" data-value="3x1">3×1<small>3 posts</small></button>
-              <button type="button" data-value="3x2">3×2<small>6 posts</small></button>
-              <button type="button" data-value="3x3">3×3<small>9 posts</small></button>
-              <button type="button" data-value="3x4">3×4<small>12 posts</small></button>
-            </div>
-            <p class="note">Three across, as both apps show your profile. The dark edges and dashed lines are what the profile grid crops; each post still shows them when opened.</p>
-          </div>
-          <div class="field single-only">
+          <p class="note">On a phone you can also press and hold the image above, then tap Save.</p>
+          <div class="field">
             <span class="field-label">Size</span>
             <div class="seg" data-bind="ratio">
               <button type="button" data-value="1:1">1:1<small>Square</small></button>
@@ -277,6 +239,115 @@
               <button type="button" data-preset-save>Save</button>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- Photo grid: its own six steps -->
+      <div class="track" id="grid-track" hidden>
+
+        <!-- G1. Size -->
+        <div class="slide" data-title="Choose a size">
+          <h2>What size is the post?</h2>
+          <div class="seg ratio-cards" data-bind="gridRatio">
+            <button type="button" data-value="1:1"><i class="shape" style="--h:1"></i><b>1:1</b><small>Square</small></button>
+            <button type="button" data-value="5:4"><i class="shape" style="--h:1.25"></i><b>5:4</b><small>Instagram post</small></button>
+            <button type="button" data-value="16:9"><i class="shape" style="--h:1.78"></i><b>16:9</b><small>TikTok, Reels, Stories</small></button>
+          </div>
+          <p class="note">Height to width, like the single post sizes.</p>
+        </div>
+
+        <!-- G2. Grid -->
+        <div class="slide" data-title="Choose a grid">
+          <h2>Pick a grid</h2>
+          <div class="grid-choices" id="grid-choices"></div>
+          <div class="field">
+            <span class="field-label">Direction</span>
+            <div class="seg" data-bind="gridTurn">
+              <button type="button" data-value="portrait">Portrait<small>Columns A, B</small></button>
+              <button type="button" data-value="landscape">Landscape<small>Columns A, B, C</small></button>
+            </div>
+            <p class="note" id="grid-turn-note"></p>
+          </div>
+        </div>
+
+        <!-- G3. Photos -->
+        <div class="slide" data-title="Add photos">
+          <h2>Add your photos</h2>
+          <p class="note">Tap a spot to add its photo, or add several at once and they fill A1, A2 and on down each column.</p>
+          <div class="grid-spots" id="grid-spots"></div>
+          <button type="button" class="swap-btn" id="grid-add-all">+ Add photos</button>
+          <input type="file" accept="image/*" multiple id="grid-files" hidden>
+        </div>
+
+        <!-- G4. Look -->
+        <div class="slide" data-title="Spacing and frames">
+          <h2>How the photos sit</h2>
+          <div class="field">
+            <div class="seg" data-bind="gridSpacing">
+              <button type="button" data-value="seamless">Seamless<small>Touching</small></button>
+              <button type="button" data-value="spaced">Spaced<small>Gaps between</small></button>
+              <button type="button" data-value="framed">Framed<small>Classic frames</small></button>
+            </div>
+          </div>
+          <div id="grid-gap-options">
+            <label class="slider wide">Spacing <input type="range" min="4" max="80" step="1" data-bind="gridGap"></label>
+            <label class="toggle" id="grid-rounded"><input type="checkbox" data-bind="gridRounded"> Rounded corners</label>
+          </div>
+          <div id="grid-frame-options">
+            <div class="frame-swatches" data-frame-swatches role="radiogroup" aria-label="Frame color"></div>
+            <p class="note frame-name" data-frame-name></p>
+            <label class="slider wide">Frame thickness <input type="range" min="8" max="90" step="1" data-bind="frameWidth"></label>
+          </div>
+          <div id="grid-bg-options">
+            <span class="field-label">Background</span>
+            <div class="styles" data-styles></div>
+          </div>
+        </div>
+
+        <!-- G5. Text -->
+        <div class="slide" data-title="Text">
+          <h2>Text over the photos</h2>
+          <div class="field">
+            <textarea id="grid-text" rows="2" maxlength="120" placeholder="Brow Lam ✨"></textarea>
+            <div class="emoji-bar" id="grid-emoji-bar" aria-label="Quick emojis"></div>
+          </div>
+          <div class="field">
+            <span class="field-label">Placement</span>
+            <div class="seg" data-bind="gridTextPos">
+              <button type="button" data-value="top">Top</button>
+              <button type="button" data-value="middle">Middle</button>
+              <button type="button" data-value="bottom">Bottom</button>
+            </div>
+          </div>
+          <div class="field">
+            <span class="field-label">Behind the text</span>
+            <div class="seg" data-bind="gridTextBack">
+              <button type="button" data-value="shadow">Soft shadow</button>
+              <button type="button" data-value="pill">Pill</button>
+              <button type="button" data-value="band">Band</button>
+            </div>
+          </div>
+          <div class="field">
+            <span class="field-label">Font</span>
+            <div class="seg seg-wrap font-seg" data-bind="gridFont" data-fonts></div>
+          </div>
+          <label class="slider wide">Text size <input type="range" min="36" max="160" step="1" data-bind="gridTextSize"></label>
+          <div class="color-row">
+            <span>Text color</span>
+            <button type="button" class="color-btn" data-color="gridTextColor"><i></i><em></em></button>
+          </div>
+          <label class="toggle"><input type="checkbox" data-bind="gridHandle"> Show my handle<span class="toggle-note" id="grid-handle-note"></span></label>
+        </div>
+
+        <!-- G6. Save -->
+        <div class="slide" data-title="Save and share">
+          <h2>Your grid is ready</h2>
+          <div class="actions">
+            <button type="button" class="primary" data-action="save">Save image</button>
+            <button type="button" data-action="copy">Copy image</button>
+            <button type="button" data-action="share" hidden>Share…</button>
+          </div>
+          <p class="note">On a phone you can also press and hold the image above, then tap Save.</p>
         </div>
       </div>
       <nav class="nav">
