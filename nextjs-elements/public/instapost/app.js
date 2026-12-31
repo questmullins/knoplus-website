@@ -8,20 +8,6 @@
     "16:9": [1080, 1920]
   };
 
-  // Grid posts: one picture split into posts that line up on the profile. Instagram and TikTok both show profile
-  // thumbnails at 3:4, cut from the middle of each post: a 1080x1350 post loses about 34px on each side, a 1080x1920
-  // one loses 240px at the top and bottom. Next-door posts share those hidden strips, so the parts that show meet up.
-  // w and h are the post, vw and vh the part the profile grid shows.
-  const GRID_TILES = {
-    "5:4": { w: 1080, h: 1350, vw: 1012, vh: 1350 },
-    "16:9": { w: 1080, h: 1920, vw: 1080, vh: 1440 }
-  };
-  // Columns x rows. Both apps show three posts across.
-  const GRID_LAYOUTS = ["3x1", "3x2", "3x3", "3x4"];
-  // The preview canvas and the shared background are kept small enough for phones.
-  const PREVIEW_MAX = 2160;
-  const BG_MAX_AREA = 12e6;
-
   const STORAGE_KEY = "kno-instapost-v1";
   const MAX_PHOTOS = 4;
   const SAVE_STEP = 5;
@@ -29,9 +15,6 @@
   const DEFAULTS = {
     mode: "ba",
     ratio: "5:4",
-    grid: false,
-    gridRatio: "5:4",
-    gridLayout: "3x3",
     baArrange: "",
     baSwap: false,
     showLayout: "",
@@ -56,6 +39,20 @@
     handleSize: 30,
     handleColor: "",
     showHandle: true,
+    grid: false,
+    gridRatio: "5:4",
+    gridLayout: "3x2",
+    gridTurn: "portrait",
+    gridSpacing: "spaced",
+    gridGap: 16,
+    gridRounded: false,
+    gridText: "",
+    gridTextPos: "bottom",
+    gridTextBack: "shadow",
+    gridFont: "serif",
+    gridTextSize: 84,
+    gridTextColor: "",
+    gridHandle: true,
     style: "eggshell",
     customBg: "#e6d9c6",
     customTexture: "paper"
@@ -132,8 +129,7 @@
         if (key in saved && typeof saved[key] === typeof DEFAULTS[key]) prefs[key] = saved[key];
       }
       if (!SIZES[prefs.ratio]) delete prefs.ratio;
-      if (!GRID_TILES[prefs.gridRatio]) delete prefs.gridRatio;
-      if (!GRID_LAYOUTS.includes(prefs.gridLayout)) delete prefs.gridLayout;
+      if (!SIZES[prefs.gridRatio]) delete prefs.gridRatio;
       if (prefs.frameColor && !FRAMES[prefs.frameColor]) delete prefs.frameColor;
       return prefs;
     } catch {
@@ -528,10 +524,6 @@
     let bg = bgCache.get(key);
     if (!bg) {
       if (bgCache.size > 12) bgCache.clear();
-      // Only one big grid background is kept at a time; they take a lot of memory on a phone.
-      if (w * h > 4e6) {
-        for (const [k, v] of bgCache) if (v.width * v.height > 4e6) bgCache.delete(k);
-      }
       bg = document.createElement("canvas");
       bg.width = w;
       bg.height = h;
@@ -612,6 +604,7 @@
       return st.text;
     }
     if (key === "customBg") return state.customBg;
+    if (key === "gridTextColor") return "#ffffff";
     return st.text;
   }
 
@@ -662,45 +655,8 @@
     row4: "Four across"
   };
 
-  // The picture being made. W and H are its size in post pixels (a grid is laid out 1080 wide, as if it were one
-  // post seen on the profile), mw and mh its full size in exported pixels, k the scale between them.
-  // bx and by are the strips at the outer edges that the profile grid hides.
-  function view() {
-    if (!state.grid) {
-      const [W, H] = SIZES[state.ratio];
-      return { W, H, mw: W, mh: H, k: 1, bx: 0, by: 0, grid: null };
-    }
-    const t = GRID_TILES[state.gridRatio];
-    const [cols, rows] = state.gridLayout.split("x").map(Number);
-    const bxPx = (t.w - t.vw) / 2;
-    const byPx = (t.h - t.vh) / 2;
-    const mw = cols * t.vw + bxPx * 2;
-    const mh = rows * t.vh + byPx * 2;
-    const W = 1080;
-    const k = mw / W;
-    return { W, H: mh / k, mw, mh, k, bx: bxPx / k, by: byPx / k, grid: { t, cols, rows, bxPx, byPx } };
-  }
-
-  function isTall() {
-    const v = view();
-    return v.H / v.W > 1.5;
-  }
-
-  // The posts of a grid, in the order to post them. Both apps put the newest post top left,
-  // so post 1 is the bottom right one.
-  function gridTiles(v = view()) {
-    const g = v.grid;
-    const list = [];
-    for (let r = 0; r < g.rows; r++) {
-      for (let c = 0; c < g.cols; c++) {
-        list.push({ r, c, x: c * g.t.vw, y: r * g.t.vh, n: g.rows * g.cols - (r * g.cols + c) });
-      }
-    }
-    return list.sort((a, b) => a.n - b.n);
-  }
-
   function defaultShowLayout(n) {
-    const tall = isTall();
+    const tall = state.ratio === "16:9";
     return { 1: "single", 2: tall ? "stack" : "side", 3: tall ? "heroT" : "heroL", 4: "grid" }[n];
   }
 
@@ -709,7 +665,7 @@
   }
 
   function baArrange() {
-    return state.baArrange || (isTall() ? "rows" : "cols");
+    return state.baArrange || (state.ratio === "16:9" ? "rows" : "cols");
   }
 
   // The frames on the post. Pair A always shows (empty frames say what goes there);
@@ -804,55 +760,30 @@
     };
   }
 
-  // Shadows ignore the canvas's scale, so their sizes are multiplied by it.
-  let SK = 1;
-  // The view of the last render, for turning taps into post pixels.
-  let lastView = view();
-
-  // Draws the post on the preview, or, given out ({ c, x, y }), the part of a grid at x, y (exported pixels) on c.
-  function render(out) {
-    const v = view();
-    let c = ctx;
-    let pw = v.mw;
-    let ph = v.mh;
-    if (out) {
-      c = out.c;
-    } else {
-      lastView = v;
-      const ps = v.grid ? Math.min(1, PREVIEW_MAX / Math.max(v.mw, v.mh)) : 1;
-      pw = Math.round(v.mw * ps);
-      ph = Math.round(v.mh * ps);
-      if (canvas.width !== pw || canvas.height !== ph) {
-        canvas.width = pw;
-        canvas.height = ph;
-      }
+  function render() {
+    if (state.grid) {
+      renderGrid();
+      return;
     }
-    const { W, H } = v;
-    const k = pw / W;
-    SK = k;
+    const [W, H] = SIZES[state.ratio];
+    if (canvas.width !== W || canvas.height !== H) {
+      canvas.width = W;
+      canvas.height = H;
+    }
     const st = STYLES[state.style];
+    const c = ctx;
     c.save();
-    if (out) c.translate(-out.x, -out.y);
-    if (v.grid) {
-      const bs = Math.min(1, Math.sqrt(BG_MAX_AREA / (v.mw * v.mh)));
-      c.drawImage(background(Math.round(v.mw * bs), Math.round(v.mh * bs)), 0, 0, pw, ph);
-    } else {
-      c.drawImage(background(W, H), 0, 0);
-    }
-    c.scale(k, k);
+    c.drawImage(background(W, H), 0, 0);
 
     const P = Math.round(W * 0.055);
     const gap = state.gap;
     const textGap = Math.round(W * 0.03);
-    // On a grid, keep everything inside the part the profile shows.
-    const bx = v.bx;
-    const by = v.by;
-    let top = P + by;
-    let bottom = H - P - by;
+    let top = P;
+    let bottom = H - P;
 
     const handle = handleText();
     const hs = state.handleSize * fontOf(state.handleFont).scale;
-    if (handle) bottom = H - by - P * 0.6 - hs * 2.2;
+    if (handle) bottom = H - P * 0.6 - hs * 2.2;
 
     const list = slots();
     const { tree, groups } = buildLayout(list);
@@ -866,7 +797,7 @@
     // "Middle" becomes a band between two stacked halves, or a pill over the centre otherwise.
     const band = state.placement === "between" && tree.dir === "col" && tree.children.length === 2;
     const pill = state.placement === "between" && !band;
-    const lines = caption ? wrapLines(c, caption, (W - P * 2 - bx * 2) * (pill ? 0.7 : 1)) : [];
+    const lines = caption ? wrapLines(c, caption, (W - P * 2) * (pill ? 0.7 : 1)) : [];
     const capH = lines.length * lineH;
 
     let capY = null;
@@ -878,7 +809,7 @@
       capY = bottom + textGap;
     }
 
-    const area = { x: P + bx, y: top, w: W - P * 2 - bx * 2, h: bottom - top };
+    const area = { x: P, y: top, w: W - P * 2, h: bottom - top };
     const labelBand = ls * 1.9;
     if (labels === "vertical") {
       area.x += labelBand;
@@ -939,8 +870,8 @@
         capY = midY - capH / 2;
         c.save();
         c.shadowColor = "rgba(0,0,0,0.18)";
-        c.shadowBlur = (W * 0.02) * SK;
-        c.shadowOffsetY = (W * 0.004) * SK;
+        c.shadowBlur = W * 0.02;
+        c.shadowOffsetY = W * 0.004;
         c.fillStyle = st.pill;
         roundRect(c, W / 2 - pw / 2, midY - ph / 2, pw, ph, Math.min(ph / 2, W * 0.05));
         c.fill();
@@ -956,63 +887,9 @@
       c.textBaseline = "middle";
       setSpacing(c, fontOf(state.handleFont).script ? "0px" : "0.06em");
       c.fillStyle = colorFor("handleColor");
-      c.fillText(handle, W / 2, H - by - P * 0.6 - hs * 0.8);
+      c.fillText(handle, W / 2, H - P * 0.6 - hs * 0.8);
     }
     setSpacing(c, "0px");
-    if (!out && v.grid) drawGridGuides(c, v);
-    c.restore();
-  }
-
-  // Preview only: shades what the profile grid hides, marks where the posts meet and numbers them in posting order.
-  function drawGridGuides(c, v) {
-    const g = v.grid;
-    const k = v.k;
-    c.save();
-    c.fillStyle = "rgba(20,18,16,0.28)";
-    if (v.bx) {
-      c.fillRect(0, 0, v.bx, v.H);
-      c.fillRect(v.W - v.bx, 0, v.bx, v.H);
-    }
-    if (v.by) {
-      c.fillRect(0, 0, v.W, v.by);
-      c.fillRect(0, v.H - v.by, v.W, v.by);
-    }
-    c.lineWidth = 2.5;
-    c.setLineDash([10, 8]);
-    const line = (x1, y1, x2, y2) => {
-      c.strokeStyle = "rgba(0,0,0,0.45)";
-      c.lineDashOffset = 0;
-      c.beginPath();
-      c.moveTo(x1, y1);
-      c.lineTo(x2, y2);
-      c.stroke();
-      c.strokeStyle = "rgba(255,255,255,0.9)";
-      c.lineDashOffset = 9;
-      c.stroke();
-    };
-    for (let i = 1; i < g.cols; i++) {
-      const x = (g.bxPx + i * g.t.vw) / k;
-      line(x, 0, x, v.H);
-    }
-    for (let j = 1; j < g.rows; j++) {
-      const y = (g.byPx + j * g.t.vh) / k;
-      line(0, y, v.W, y);
-    }
-    c.setLineDash([]);
-    const r = Math.max(15, (v.W / g.cols) * 0.055);
-    c.font = `600 ${r * 1.15}px Inter, system-ui, sans-serif`;
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    gridTiles(v).forEach((tile) => {
-      const x = (g.bxPx + tile.c * g.t.vw) / k + r + 8;
-      const y = (g.byPx + tile.r * g.t.vh) / k + r + 8;
-      c.fillStyle = "rgba(27,26,24,0.72)";
-      c.beginPath();
-      c.arc(x, y, r, 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = "#fff";
-      c.fillText(String(tile.n), x, y + 1);
-    });
     c.restore();
   }
 
@@ -1033,8 +910,8 @@
   function drawFrameBack(c, f, W) {
     c.save();
     c.shadowColor = "rgba(30,22,16,0.32)";
-    c.shadowBlur = (W * 0.012 + f.t * 0.5) * SK;
-    c.shadowOffsetY = (W * 0.004 + f.t * 0.15) * SK;
+    c.shadowBlur = W * 0.012 + f.t * 0.5;
+    c.shadowOffsetY = W * 0.004 + f.t * 0.15;
     c.fillStyle = FRAMES[f.id].color;
     c.fillRect(f.x, f.y, f.w, f.h);
     c.restore();
@@ -1083,8 +960,8 @@
     if (photo && st.light && !state.frame) {
       c.save();
       c.shadowColor = "rgba(60,45,30,0.22)";
-      c.shadowBlur = (W * 0.022) * SK;
-      c.shadowOffsetY = (W * 0.006) * SK;
+      c.shadowBlur = W * 0.022;
+      c.shadowOffsetY = W * 0.006;
       c.fillStyle = "#fff";
       roundRect(c, cell.x, cell.y, cell.w, cell.h, radius);
       c.fill();
@@ -1135,14 +1012,14 @@
       c.fillRect(cell.x, cell.y + cell.h - scrimH, cell.w, scrimH);
       c.textAlign = "center";
       c.shadowColor = "rgba(0,0,0,0.35)";
-      c.shadowBlur = (ls * 0.3) * SK;
+      c.shadowBlur = ls * 0.3;
       c.fillStyle = color;
       c.fillText(text, cell.x + cell.w / 2, cell.y + cell.h - ls * 0.95, cell.w * 0.92);
     } else if (labels === "corner") {
       const inset = Math.max(ls * 0.9, radius * 0.6);
       c.textAlign = "left";
       c.shadowColor = "rgba(0,0,0,0.45)";
-      c.shadowBlur = (ls * 0.35) * SK;
+      c.shadowBlur = ls * 0.35;
       c.fillStyle = color;
       c.fillText(text, cell.x + inset, cell.y + inset + ls * 0.4, cell.w - inset * 2);
     } else {
@@ -1197,7 +1074,7 @@
     frame = requestAnimationFrame(() => {
       frame = 0;
       render();
-      canvas.classList.toggle("draggable", buckets.some(Boolean));
+      canvas.classList.toggle("draggable", state.grid ? gridPhotos.some(Boolean) : buckets.some(Boolean));
       if (step === SAVE_STEP) scheduleExport();
     });
   }
@@ -1564,7 +1441,7 @@
 
   function canvasPoint(e) {
     const r = canvas.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * lastView.W, y: ((e.clientY - r.top) / r.height) * lastView.H };
+    return { x: ((e.clientX - r.left) / r.width) * canvas.width, y: ((e.clientY - r.top) / r.height) * canvas.height };
   }
 
   function clamp(v, min, max) {
@@ -1594,11 +1471,10 @@
   // Changes that reshape the post get a short transition in the preview.
   const RESHAPE = ["mode", "baArrange", "baSwap", "showLayout", "style", "placement", "labelStyle", "customTexture", "rounded", "frame"];
 
-  const SIZE_KEYS = ["ratio", "grid", "gridRatio", "gridLayout"];
-
   function setState(key, value) {
     if (state[key] === value) return;
-    if (SIZE_KEYS.includes(key)) transition(true);
+    if (key === "ratio" || key === "gridRatio" || key === "grid") transition(true);
+    else if (["gridLayout", "gridTurn", "gridSpacing"].includes(key)) transition(false);
     else if (RESHAPE.includes(key)) transition(false);
     state[key] = value;
     if (key === "labelStyle" && LABEL_SIZES[value]) state.labelSize = LABEL_SIZES[value];
@@ -1619,8 +1495,8 @@
     const list = slots();
     const { tree } = buildLayout(list);
     Object.assign(state, saved);
-    const { W, H } = view();
-    const w = H / W > 1.5 ? 36 : H / W < 0.7 ? 56 : 44;
+    const [W, H] = SIZES[state.ratio];
+    const w = H / W > 1.5 ? 36 : 44;
     const h = (w * H) / W;
     const box = document.createElement("span");
     box.className = "diagram";
@@ -1689,19 +1565,6 @@
       }
     });
     $$(".mode").forEach((b) => b.classList.toggle("on", b.dataset.mode === state.mode));
-    const grid = state.grid;
-    $$(".grid-only").forEach((el) => { el.hidden = !grid; });
-    $$(".single-only").forEach((el) => { el.hidden = grid; });
-    $$("[data-tab]").forEach((b) => {
-      const on = (b.dataset.tab === "grid") === grid;
-      b.classList.toggle("on", on);
-      b.setAttribute("aria-selected", String(on));
-    });
-    const posts = grid ? view().grid.cols * view().grid.rows : 1;
-    $("#save-btn").textContent = grid ? `Save all ${posts} posts` : "Save image";
-    $("#save-title").textContent = grid ? `Your ${posts} posts are ready` : "Your post is ready";
-    $("#copy-btn").hidden = grid;
-    $("#copy-btn").parentElement.classList.toggle("grid-mode", grid);
     $$(".swatch[data-style]").forEach((s) => s.classList.toggle("on", s.dataset.style === state.style));
     $("#custom-panel").hidden = state.style !== "custom";
     $("#texture-upload").hidden = state.customTexture !== "image";
@@ -1709,7 +1572,13 @@
     $("#frame-options").hidden = !state.frame;
     $("#rounded-toggle").hidden = state.frame;
     $$("[data-frame]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.frame === state.frameColor)));
-    $("#frame-name").textContent = `${FRAMES[state.frameColor].name} frame`;
+    $$("#frame-name, [data-frame-name]").forEach((el) => { el.textContent = `${FRAMES[state.frameColor].name} frame`; });
+    $$("[data-tab]").forEach((b) => {
+      const on = (b.dataset.tab === "grid") === state.grid;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-selected", String(on));
+    });
+    syncGridControls();
     $("#label-options").hidden = state.labelStyle === "none";
     $$("[data-color]").forEach((b) => {
       const key = b.dataset.color;
@@ -1739,8 +1608,11 @@
 
   $$("[data-tab]").forEach((b) => {
     b.addEventListener("click", () => {
+      const grid = b.dataset.tab === "grid";
+      if (grid === state.grid) return;
       haptic();
-      setState("grid", b.dataset.tab === "grid");
+      setState("grid", grid);
+      showStep(tabSteps[flow()]);
     });
   });
 
@@ -1782,8 +1654,7 @@
   });
 
   // Frame colours: each swatch is a little frame drawn from the same picture as the post's frame
-  const frameSwatches = $("#frame-swatches");
-  Object.entries(FRAMES).forEach(([id, f]) => {
+  $$("[data-frame-swatches]").forEach((frameSwatches) => Object.entries(FRAMES).forEach(([id, f]) => {
     const b = document.createElement("button");
     b.type = "button";
     b.dataset.frame = id;
@@ -1800,13 +1671,15 @@
       setState("frameColor", id);
     });
     frameSwatches.appendChild(b);
-  });
+  }));
   if (state.frame) frameImage(state.frameColor);
 
   $("#match-font").addEventListener("click", () => setState("handleFont", state.captionFont));
 
   // Style swatches
-  const stylesEl = $("#styles");
+  const stylesEls = $$("[data-styles]");
+  // Saved presets show only in the single post style grid.
+  const stylesEl = stylesEls[0];
   function paintSwatch(key, cv) {
     const prev = state.style;
     state.style = key;
@@ -1829,7 +1702,18 @@
     cv.width = cv.height = 160;
     b.append(cv, style.name);
     b.addEventListener("click", () => { haptic(); setState("style", key); });
-    stylesEl.appendChild(b);
+    stylesEls.forEach((el, n) => {
+      if (!n) {
+        el.appendChild(b);
+        return;
+      }
+      const copy = b.cloneNode(false);
+      const cv2 = document.createElement("canvas");
+      cv2.width = cv2.height = 160;
+      copy.append(cv2, style.name);
+      copy.addEventListener("click", () => { haptic(); setState("style", key); });
+      el.appendChild(copy);
+    });
   });
 
   function paintSwatches() {
@@ -1855,7 +1739,7 @@
 
   const SUGGESTED_TEXT = ["#2e2924", "#5e554c", "#ffffff", "#f4ede3", "#c9a36a", "#b76e79", "#d8a7b1", "#8c4a2f", "#7d8b6a", "#2f3d4d", "#6b3644", "#000000"];
   const SUGGESTED_BG = ["#f2ece0", "#e6d9c6", "#f3dcd8", "#efe3ea", "#dfe5d5", "#dde6ee", "#c9b29b", "#6f5646", "#4a2c2a", "#2a2629", "#243241", "#1f2b22"];
-  const COLOR_TITLES = { captionColor: "Text color", handleColor: "Handle color", labelColor: "Label color", customBg: "Background color" };
+  const COLOR_TITLES = { gridTextColor: "Text color", captionColor: "Text color", handleColor: "Handle color", labelColor: "Label color", customBg: "Background color" };
   const RECENT_KEY = "kno-instapost-recent-colors";
   const SWATCHES_KEY = "kno-instapost-swatches";
   const MAX_SWATCHES = 30;
@@ -2130,9 +2014,8 @@
   }
 
   function pickColorAt(pt) {
-    const s = canvas.width / lastView.W;
-    const x = clamp(Math.round(pt.x * s) - 2, 0, canvas.width - 5);
-    const y = clamp(Math.round(pt.y * s) - 2, 0, canvas.height - 5);
+    const x = clamp(Math.round(pt.x) - 2, 0, canvas.width - 5);
+    const y = clamp(Math.round(pt.y) - 2, 0, canvas.height - 5);
     const px = ctx.getImageData(x, y, 5, 5).data;
     let r = 0, g = 0, b = 0;
     for (let i = 0; i < px.length; i += 4) {
@@ -2284,17 +2167,368 @@
     });
   });
 
+  // ---------- Photo grid ----------
+
+  // Grids by [long side, short side]. Portrait puts the long side down the columns
+  // (3x2 is columns A and B, three photos each); landscape turns it so A, B and C run across.
+  const GRID_LAYOUTS = {
+    "1x1": [1, 1],
+    "2x1": [2, 1],
+    "3x1": [3, 1],
+    "2x2": [2, 2],
+    "3x2": [3, 2],
+    "4x2": [4, 2],
+    "3x3": [3, 3]
+  };
+  const GRID_MAX = 9;
+  // The grid's photos, in spot order: A1, A2, A3, B1, ...
+  const gridPhotos = new Array(GRID_MAX).fill(null);
+
+  function gridDims() {
+    const [a, b] = GRID_LAYOUTS[state.gridLayout] || GRID_LAYOUTS["3x2"];
+    return state.gridTurn === "landscape" ? { cols: a, rows: b } : { cols: b, rows: a };
+  }
+
+  function gridCount() {
+    const { cols, rows } = gridDims();
+    return cols * rows;
+  }
+
+  // Spot i goes down column A first, then B: A1, A2, A3, B1, B2, B3.
+  function spotName(i, rows = gridDims().rows) {
+    return `${String.fromCharCode(65 + Math.floor(i / rows))}${(i % rows) + 1}`;
+  }
+
+  function gridRects(W, H) {
+    const { cols, rows } = gridDims();
+    const seamless = state.gridSpacing === "seamless";
+    const gap = seamless ? 0 : state.gridGap;
+    const cw = (W - gap * 2 - gap * (cols - 1)) / cols;
+    const ch = (H - gap * 2 - gap * (rows - 1)) / rows;
+    const out = [];
+    for (let i = 0; i < cols * rows; i++) {
+      const c = Math.floor(i / rows);
+      const r = i % rows;
+      out.push({ x: gap + c * (cw + gap), y: gap + r * (ch + gap), w: cw, h: ch, spot: i });
+    }
+    return out;
+  }
+
+  function renderGrid() {
+    const [W, H] = SIZES[state.gridRatio];
+    if (canvas.width !== W || canvas.height !== H) {
+      canvas.width = W;
+      canvas.height = H;
+    }
+    const c = ctx;
+    const st = STYLES[state.style];
+    const spacing = state.gridSpacing;
+    c.save();
+    if (spacing === "seamless") fill(c, W, H, "#1b1a18");
+    else c.drawImage(background(W, H), 0, 0);
+
+    const rects = gridRects(W, H);
+    const framed = spacing === "framed" && FRAMES[state.frameColor];
+    const radius = spacing === "spaced" && state.gridRounded ? W * 0.025 : 0;
+    cells = rects.map((r) => ({ ...r, slot: { photo: gridPhotos[r.spot], role: null } }));
+    if (framed) {
+      const boxes = cells.map((cell) => frameBox(cell, W));
+      boxes.forEach((f) => drawFrameBack(c, f, W));
+      cells = cells.map((cell, i) => ({ ...cell, ...boxes[i].photo }));
+      cells.forEach((cell) => drawGridCell(c, cell, st, 0, W, false));
+      boxes.forEach((f) => drawFrame(c, f));
+    } else {
+      cells.forEach((cell) => drawGridCell(c, cell, st, radius, W, spacing === "spaced" && st.light));
+    }
+    drawGridText(c, W, H);
+    c.restore();
+  }
+
+  function drawGridCell(c, cell, st, radius, W, shadow) {
+    const photo = cell.slot.photo;
+    c.save();
+    if (shadow && photo) {
+      c.save();
+      c.shadowColor = "rgba(60,45,30,0.2)";
+      c.shadowBlur = W * 0.018;
+      c.shadowOffsetY = W * 0.005;
+      c.fillStyle = "#fff";
+      roundRect(c, cell.x, cell.y, cell.w, cell.h, radius);
+      c.fill();
+      c.restore();
+    }
+    roundRect(c, cell.x, cell.y, cell.w, cell.h, radius);
+    c.clip();
+    if (photo) {
+      const p = photoPlacement(photo, cell);
+      c.translate(p.cx, p.cy);
+      c.rotate(p.angle);
+      c.drawImage(photo.img, p.x, p.y, p.dw, p.dh);
+    } else {
+      const dark = state.gridSpacing === "seamless" || !st.light;
+      c.fillStyle = dark ? "rgba(255,255,255,0.08)" : st.placeholder;
+      c.fillRect(cell.x, cell.y, cell.w, cell.h);
+      if (state.gridSpacing === "seamless") {
+        c.strokeStyle = "rgba(255,255,255,0.18)";
+        c.lineWidth = 2;
+        c.strokeRect(cell.x + 1, cell.y + 1, cell.w - 2, cell.h - 2);
+      }
+      c.fillStyle = dark ? "rgba(255,255,255,0.6)" : st.sub;
+      c.font = `500 ${Math.round(Math.min(W * 0.05, cell.h * 0.22))}px Inter, system-ui, sans-serif`;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      // Spot names guide the filling in; the finished image leaves them out.
+      if (step !== SAVE_STEP) c.fillText(spotName(cell.spot), cell.x + cell.w / 2, cell.y + cell.h / 2);
+    }
+    c.restore();
+  }
+
+  // Text laid over the photos, with a soft shadow, a pill or a band behind it so it reads on any photo.
+  function drawGridText(c, W, H) {
+    const text = state.gridText.trim();
+    const handle = state.gridHandle ? handleText() : "";
+    if (!text && !handle) return;
+    const P = Math.round(W * 0.07);
+    const color = colorFor("gridTextColor");
+    const lightText = isLight(color);
+    const back = state.gridTextBack;
+    const hs = state.handleSize * fontOf(state.handleFont).scale;
+    const handleRoom = handle ? hs * 1.9 : 0;
+
+    const size = state.gridTextSize;
+    c.font = fontString(state.gridFont, size);
+    setSpacing(c, `${fontOf(state.gridFont).spacing || 0}em`);
+    const lineH = size * (fontOf(state.gridFont).script ? 1.35 : 1.22);
+    const lines = text ? wrapLines(c, text, W - P * 2 - (back === "pill" ? size : 0)) : [];
+    const capH = lines.length * lineH;
+    let midY;
+    if (state.gridTextPos === "top") midY = P + capH / 2;
+    else if (state.gridTextPos === "middle") midY = H / 2;
+    else midY = H - P - handleRoom - capH / 2;
+
+    c.save();
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    if (lines.length) {
+      const widest = Math.max(...lines.map((l) => c.measureText(l).width));
+      const shade = lightText ? "rgba(20,18,16,0.5)" : "rgba(255,255,255,0.8)";
+      if (back === "pill") {
+        const pw = Math.min(W - P, widest + size * 1.2);
+        const ph = capH + size * 0.5;
+        c.fillStyle = shade;
+        roundRect(c, W / 2 - pw / 2, midY - ph / 2, pw, ph, Math.min(ph / 2, W * 0.05));
+        c.fill();
+      } else if (back === "band") {
+        const bh = capH + size * 0.7;
+        c.fillStyle = shade;
+        c.fillRect(0, midY - bh / 2, W, bh);
+      } else {
+        c.shadowColor = lightText ? "rgba(0,0,0,0.55)" : "rgba(255,255,255,0.6)";
+        c.shadowBlur = size * 0.35;
+        c.shadowOffsetY = size * 0.04;
+      }
+      c.fillStyle = color;
+      lines.forEach((line, i) => c.fillText(line, W / 2, midY - capH / 2 + lineH * (i + 0.5)));
+    }
+    if (handle) {
+      c.font = fontString(state.handleFont, state.handleSize);
+      setSpacing(c, fontOf(state.handleFont).script ? "0px" : "0.06em");
+      c.shadowColor = lightText ? "rgba(0,0,0,0.6)" : "rgba(255,255,255,0.6)";
+      c.shadowBlur = hs * 0.4;
+      c.shadowOffsetY = 0;
+      c.fillStyle = color;
+      c.fillText(handle, W / 2, H - P * 0.55 - hs * 0.6);
+    }
+    c.restore();
+    setSpacing(c, "0px");
+  }
+
+  // Grid choices, each drawn as its own little grid.
+  function renderGridChoices() {
+    const wrap = $("#grid-choices");
+    wrap.innerHTML = "";
+    const [W, H] = SIZES[state.gridRatio];
+    Object.entries(GRID_LAYOUTS).forEach(([key, [a, b]]) => {
+      const turned = state.gridTurn === "landscape" && a !== b;
+      const cols = turned ? a : b;
+      const rows = turned ? b : a;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.classList.toggle("on", state.gridLayout === key);
+      const art = document.createElement("span");
+      art.className = "grid-art";
+      art.style.aspectRatio = `${W} / ${H}`;
+      art.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+      art.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+      for (let i = 0; i < cols * rows; i++) {
+        const cell = document.createElement("i");
+        cell.style.gridColumn = String(Math.floor(i / rows) + 1);
+        cell.style.gridRow = String((i % rows) + 1);
+        art.appendChild(cell);
+      }
+      const label = document.createElement("b");
+      label.textContent = `${a}×${b}`;
+      const count = document.createElement("small");
+      count.textContent = a * b === 1 ? "1 photo" : `${a * b} photos`;
+      btn.append(art, label, count);
+      btn.addEventListener("click", () => { haptic(); setState("gridLayout", key); });
+      wrap.appendChild(btn);
+    });
+    const [a, b] = GRID_LAYOUTS[state.gridLayout];
+    $("#grid-turn-note").textContent = a === b
+      ? "This grid looks the same either way."
+      : "Turning it swaps rows and columns, so each photo changes shape.";
+    $$("#grid-track [data-bind=gridTurn] button").forEach((btn) => { btn.disabled = a === b; });
+  }
+
+  // The spots to fill, laid out like the grid itself.
+  function renderGridSpots() {
+    const wrap = $("#grid-spots");
+    wrap.innerHTML = "";
+    const { cols, rows } = gridDims();
+    const [W, H] = SIZES[state.gridRatio];
+    wrap.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+    wrap.style.maxWidth = `${Math.round(Math.min(320, (280 * W) / H))}px`;
+    for (let i = 0; i < cols * rows; i++) {
+      const photo = gridPhotos[i];
+      const spot = document.createElement("div");
+      spot.className = "grid-spot";
+      spot.classList.toggle("filled", Boolean(photo));
+      spot.style.gridColumn = String(Math.floor(i / rows) + 1);
+      spot.style.gridRow = String((i % rows) + 1);
+      spot.style.aspectRatio = `${W / cols} / ${H / rows}`;
+      const pick = document.createElement("button");
+      pick.type = "button";
+      pick.className = "grid-spot-pick";
+      pick.setAttribute("aria-label", photo ? `Change photo ${spotName(i, rows)}` : `Add photo ${spotName(i, rows)}`);
+      if (photo) pick.style.backgroundImage = `url(${photo.thumb})`;
+      else pick.textContent = "+";
+      pick.addEventListener("click", () => { haptic(); chooseGridFiles(i); });
+      const tag = document.createElement("b");
+      tag.textContent = spotName(i, rows);
+      spot.append(pick, tag);
+      if (photo) {
+        const x = document.createElement("button");
+        x.type = "button";
+        x.className = "grid-spot-x";
+        x.setAttribute("aria-label", `Remove photo ${spotName(i, rows)}`);
+        x.textContent = "×";
+        x.addEventListener("click", () => {
+          haptic();
+          gridPhotos[i] = null;
+          gridChanged();
+        });
+        spot.appendChild(x);
+      }
+      wrap.appendChild(spot);
+    }
+    const filled = gridPhotos.slice(0, cols * rows).filter(Boolean).length;
+    $("#grid-add-all").hidden = filled >= cols * rows;
+  }
+
+  function gridChanged() {
+    renderGridSpots();
+    showHint();
+    update();
+  }
+
+  const gridInput = $("#grid-files");
+  let gridStart = -1;
+
+  // start is the spot tapped, or -1 to fill the empty spots in order.
+  function chooseGridFiles(start) {
+    gridStart = start;
+    gridInput.click();
+  }
+
+  gridInput.addEventListener("change", async () => {
+    const files = Array.from(gridInput.files || []);
+    gridInput.value = "";
+    if (!files.length) return;
+    const n = gridCount();
+    const empties = [];
+    for (let k = 0; k < n; k++) {
+      const i = gridStart < 0 ? k : (gridStart + k) % n;
+      if (i === gridStart || !gridPhotos[i]) empties.push(i);
+    }
+    if (files.length > empties.length) toast(`This grid has room for ${empties.length} more, so the extra photos were skipped.`);
+    let failed = 0;
+    let placed = 0;
+    for (const file of files.slice(0, empties.length)) {
+      try {
+        const img = await loadImageFile(file, 2400);
+        gridPhotos[empties[placed]] = { img, thumb: thumbnail(img), zoom: 1, ox: 0, oy: 0, rot: 0 };
+        placed++;
+      } catch {
+        failed++;
+      }
+    }
+    if (failed) toast("Some photos couldn't be opened. Try JPEG or PNG.");
+    gridStart = -1;
+    if (placed) transition(false);
+    gridChanged();
+  });
+
+  $("#grid-add-all").addEventListener("click", () => { haptic(); chooseGridFiles(-1); });
+
+  // Tapping an empty spot on the preview adds its photo too.
+  canvas.addEventListener("click", (e) => {
+    if (!state.grid || step === SAVE_STEP || picking) return;
+    const pt = canvasPoint(e);
+    const spot = cells.find((c) => !c.slot.photo && pt.x >= c.x && pt.x <= c.x + c.w && pt.y >= c.y && pt.y <= c.y + c.h);
+    if (spot) chooseGridFiles(spot.spot);
+  });
+
+  const gridTextInput = $("#grid-text");
+  gridTextInput.value = state.gridText;
+  gridTextInput.addEventListener("input", () => setState("gridText", gridTextInput.value));
+  EMOJIS.forEach((emoji) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = emoji;
+    b.setAttribute("aria-label", `Add ${emoji}`);
+    b.addEventListener("click", () => {
+      const start = gridTextInput.selectionStart ?? gridTextInput.value.length;
+      const end = gridTextInput.selectionEnd ?? start;
+      const v = gridTextInput.value;
+      gridTextInput.value = v.slice(0, start) + emoji + v.slice(end);
+      gridTextInput.setSelectionRange(start + emoji.length, start + emoji.length);
+      setState("gridText", gridTextInput.value);
+    });
+    $("#grid-emoji-bar").appendChild(b);
+  });
+
+  function syncGridControls() {
+    const spacing = state.gridSpacing;
+    $("#grid-gap-options").hidden = spacing === "seamless";
+    $("#grid-rounded").hidden = spacing !== "spaced";
+    $("#grid-frame-options").hidden = spacing !== "framed";
+    $("#grid-bg-options").hidden = spacing === "seamless";
+    $("#grid-handle-note").textContent = state.handle ? ` (@${state.handle.replace(/^@/, "")})` : " (add it in Single post, step 4)";
+    renderGridChoices();
+    renderGridSpots();
+  }
+
   // ---------- Steps ----------
 
-  const track = $("#track");
-  const slides = $$(".slide");
+  const tracks = { single: $("#track"), grid: $("#grid-track") };
+  const flow = () => (state.grid ? "grid" : "single");
+  const slidesOf = (name = flow()) => $$(".slide", tracks[name]);
+  // Each tab keeps its own place.
+  const tabSteps = { single: 0, grid: 0 };
   const backBtn = $("#back");
   const nextBtn = $("#next");
-  const NEXT_LABELS = ["Choose photos", "Add text", "Add your handle", "Pick a style", "Finish", "Start a new post"];
+  const NEXT_LABELS = {
+    single: ["Choose photos", "Add text", "Add your handle", "Pick a style", "Finish", "Start a new post"],
+    grid: ["Pick a grid", "Add photos", "Spacing and frames", "Add text", "Finish", "Start a new grid"]
+  };
 
   function showStep(i) {
     step = clamp(i, 0, SAVE_STEP);
-    track.style.transform = `translateX(${-step * 100}%)`;
+    tabSteps[flow()] = step;
+    const slides = slidesOf();
+    Object.entries(tracks).forEach(([name, t]) => { t.hidden = name !== flow(); });
+    tracks[flow()].style.transform = `translateX(${-step * 100}%)`;
     slides.forEach((s, n) => {
       const current = n === step;
       s.classList.toggle("current", current);
@@ -2305,7 +2539,7 @@
     $("#progress").style.width = `${((step + 1) / slides.length) * 100}%`;
     backBtn.disabled = step === 0;
     backBtn.parentElement.classList.toggle("solo", step === 0);
-    nextBtn.textContent = NEXT_LABELS[step];
+    nextBtn.textContent = NEXT_LABELS[flow()][step];
     showHint();
     if (step === SAVE_STEP) {
       scheduleExport(0);
@@ -2316,9 +2550,12 @@
   }
 
   function showHint() {
-    $("#stage-hint").textContent = step === SAVE_STEP || !buckets.some(Boolean)
+    const any = state.grid ? gridPhotos.some(Boolean) : buckets.some(Boolean);
+    $("#stage-hint").textContent = step === SAVE_STEP
       ? ""
-      : "Drag to move a photo. Pinch to zoom and twist to rotate.";
+      : any
+        ? "Drag to move a photo. Pinch to zoom and twist to rotate."
+        : state.grid && step >= 2 ? "Tap a spot to add its photo." : "";
   }
 
   function photosReady() {
@@ -2336,6 +2573,22 @@
   backBtn.addEventListener("click", () => showStep(step - 1));
   nextBtn.addEventListener("click", () => {
     haptic();
+    if (state.grid) {
+      if (step === 2 && !gridPhotos.slice(0, gridCount()).some(Boolean)) {
+        toast("Add at least one photo first.");
+        return;
+      }
+      if (step === SAVE_STEP) {
+        if (gridPhotos.some(Boolean) && !confirm("Start a new grid? Your photos will be cleared. Your look and text stay.")) return;
+        gridPhotos.fill(null);
+        transition(false);
+        gridChanged();
+        showStep(0);
+        return;
+      }
+      showStep(step + 1);
+      return;
+    }
     if (step === 1 && !photosReady()) return;
     if (step === SAVE_STEP) {
       if (pool.length && !confirm("Start a new post? Your photos will be cleared. Your style and text stay.")) return;
@@ -2357,183 +2610,89 @@
   let exportBlob = null;
   let exportUrl = "";
   let exportTimer = 0;
-  // A grid's posts, in posting order: { n, url, file }. gridReady settles once they're built.
-  let exportTiles = [];
-  let gridReady = null;
-  let exportRun = 0;
-  const tileCanvas = document.createElement("canvas");
 
-  function toBlob(type, quality, cv = canvas) {
+  function toBlob(type, quality) {
     return new Promise((resolve, reject) => {
-      cv.toBlob((b) => (b ? resolve(b) : reject(new Error("Export failed"))), type, quality);
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Export failed"))), type, quality);
     });
   }
 
   function fileName() {
+    if (state.grid) {
+      const [gw, gh] = SIZES[state.gridRatio];
+      const { cols, rows } = gridDims();
+      return `photo-grid-${cols}x${rows}-${gw}x${gh}.jpg`;
+    }
     const [w, h] = SIZES[state.ratio];
     return `${state.mode === "ba" ? "before-after" : "showcase"}-${w}x${h}.jpg`;
   }
 
-  function gridFileName(n, total) {
-    return `grid-${state.gridLayout}-post-${n}-of-${total}.jpg`;
-  }
-
-  // Build the JPEGs ahead of time so Save and Share can run straight from the tap,
+  // Build the JPEG ahead of time so Save and Share can run straight from the tap,
   // which iOS requires for the share sheet.
   function scheduleExport(delay = 250) {
     exportBlob = null;
-    exportRun++;
-    gridReady = null;
     clearTimeout(exportTimer);
     exportTimer = setTimeout(prepareExport, delay);
   }
 
   async function prepareExport() {
     if (frame) return; // a render is pending; it reschedules us
-    if (state.grid) {
-      gridReady = prepareGrid();
-      return;
-    }
-    clearTiles();
     render();
     const blob = await toBlob("image/jpeg", 0.95);
     if (exportUrl) URL.revokeObjectURL(exportUrl);
     exportUrl = URL.createObjectURL(blob);
     exportBlob = blob;
-    if (step === SAVE_STEP && !state.grid) {
+    if (step === SAVE_STEP) {
       exportImg.src = exportUrl;
       exportImg.hidden = false;
       canvas.hidden = true;
     }
   }
 
-  // Each post is the grid drawn again at full size, shifted so its part lands on the post.
-  async function prepareGrid() {
-    const run = exportRun;
-    render();
-    exportImg.hidden = true;
-    canvas.hidden = false;
-    const v = view();
-    const t = v.grid.t;
-    const total = v.grid.cols * v.grid.rows;
-    tileCanvas.width = t.w;
-    tileCanvas.height = t.h;
-    const c = tileCanvas.getContext("2d");
-    const list = [];
-    for (const tile of gridTiles(v)) {
-      c.setTransform(1, 0, 0, 1, 0, 0);
-      c.clearRect(0, 0, t.w, t.h);
-      render({ c, x: tile.x, y: tile.y });
-      const blob = await toBlob("image/jpeg", 0.95, tileCanvas);
-      if (run !== exportRun) return null;
-      list.push({ n: tile.n, r: tile.r, c: tile.c, blob, file: new File([blob], gridFileName(tile.n, total), { type: "image/jpeg" }) });
-    }
-    clearTiles();
-    list.forEach((item) => { item.url = URL.createObjectURL(item.blob); });
-    exportTiles = list;
-    renderTiles(v);
-    return list;
-  }
-
-  function clearTiles() {
-    exportTiles.forEach((item) => URL.revokeObjectURL(item.url));
-    exportTiles = [];
-    $("#grid-tiles").innerHTML = "";
-  }
-
-  // The posts laid out as they'll sit on the profile, each numbered in posting order.
-  function renderTiles(v) {
-    const wrap = $("#grid-tiles");
-    wrap.innerHTML = "";
-    wrap.style.gridTemplateColumns = `repeat(${v.grid.cols}, 1fr)`;
-    [...exportTiles].sort((a, b) => b.n - a.n).forEach((item) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "grid-tile";
-      b.setAttribute("aria-label", `Save post ${item.n}`);
-      const img = document.createElement("img");
-      img.src = item.url;
-      img.alt = `Post ${item.n}`;
-      const tag = document.createElement("span");
-      tag.textContent = item.n;
-      b.append(img, tag);
-      b.addEventListener("click", async () => {
-        haptic();
-        if (!(await saveFiles([item.file]))) toast(`Post ${item.n} saved.`);
-      });
-      wrap.appendChild(b);
-    });
-  }
-
-  async function gridFiles() {
-    let list = null;
-    for (let tries = 0; !list && tries < 5; tries++) {
-      if (!gridReady) {
-        clearTimeout(exportTimer);
-        gridReady = prepareGrid();
-      }
-      list = await gridReady;
-    }
-    return list ? list.map((item) => item.file) : [];
-  }
-
   function exportFile(blob) {
     return new File([blob], fileName(), { type: "image/jpeg" });
   }
 
-  function canShareFiles(files) {
+  function canShareFiles(file) {
     try {
-      return Boolean(navigator.canShare && navigator.canShare({ files }));
+      return Boolean(navigator.canShare && navigator.canShare({ files: [file] }));
     } catch {
       return false;
     }
   }
 
-  function download(blob, name = fileName()) {
+  function download(blob) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = name;
+    a.download = fileName();
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
 
-  async function share(files) {
+  async function share(file) {
     try {
-      await navigator.share({ files, title: state.grid ? "Grid posts" : "Before & After" });
+      await navigator.share({ files: [file], title: "Before & After" });
       return true;
     } catch (err) {
       return err && err.name === "AbortError";
     }
   }
 
-  // iOS saves to Photos through the share sheet; everywhere else a download works.
-  // Returns true when the share sheet took them.
-  async function saveFiles(files) {
-    if (isIOS && canShareFiles(files) && (await share(files))) return true;
-    for (let i = 0; i < files.length; i++) {
-      if (i) await new Promise((r) => setTimeout(r, 350));
-      download(files[i], files[i].name);
-    }
-    return false;
-  }
-
-  $("#save-btn").addEventListener("click", async () => {
-    if (state.grid) {
-      const files = await gridFiles();
-      if (!files.length) return;
-      if (await saveFiles(files)) return;
-      toast(isIOS ? "Saved to your Files. Tap Share to send them to Photos." : `${files.length} posts saved. Post them in order, starting with 1.`);
-      return;
-    }
+  $$("[data-action=save]").forEach((btn) => btn.addEventListener("click", async () => {
     const blob = exportBlob || await toBlob("image/jpeg", 0.95);
-    if (await saveFiles([exportFile(blob)])) return;
+    const file = exportFile(blob);
+    // iOS saves to Photos through the share sheet; everywhere else a download works.
+    if (isIOS && canShareFiles(file)) {
+      if (await share(file)) return;
+    }
+    download(blob);
     toast(isIOS ? "Saved to your Files. Press and hold the image to save it to Photos." : "Image saved.");
-  });
+  }));
 
-  $("#copy-btn").addEventListener("click", async () => {
+  $$("[data-action=copy]").forEach((btn) => btn.addEventListener("click", async () => {
     if (!navigator.clipboard || !window.ClipboardItem) {
       toast("This browser can't copy images. Use Save instead.");
       return;
@@ -2546,14 +2705,16 @@
     } catch {
       toast("Couldn't copy here. Use Save instead.");
     }
-  });
+  }));
 
-  const shareBtn = $("#share-btn");
-  shareBtn.hidden = !canShareFiles([new File([new Blob(["x"], { type: "image/jpeg" })], "test.jpg", { type: "image/jpeg" })]);
-  shareBtn.parentElement.classList.toggle("no-share", shareBtn.hidden);
-  shareBtn.addEventListener("click", async () => {
-    const files = state.grid ? await gridFiles() : [exportFile(exportBlob || await toBlob("image/jpeg", 0.95))];
-    if (files.length && !(await share(files))) toast("Sharing didn't work here. Use Save instead.");
+  const canShare = canShareFiles(new File([new Blob(["x"], { type: "image/jpeg" })], "test.jpg", { type: "image/jpeg" }));
+  $$("[data-action=share]").forEach((shareBtn) => {
+    shareBtn.hidden = !canShare;
+    shareBtn.parentElement.classList.toggle("no-share", !canShare);
+    shareBtn.addEventListener("click", async () => {
+      const blob = exportBlob || await toBlob("image/jpeg", 0.95);
+      if (!(await share(exportFile(blob)))) toast("Sharing didn't work here. Use Save instead.");
+    });
   });
 
   // ---------- Toast ----------
